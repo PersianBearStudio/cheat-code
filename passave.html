@@ -1,0 +1,1690 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>QRSafe v0.1 — جعبه‌ابزار رمزنگاری محلی</title>
+<style>
+/* ======================= پایه ======================= */
+:root{
+  --bg:#101827; --card:#182642; --card2:#152340; --field:#0d1729;
+  --line:#26385c; --accent:#E98840;
+  --text:#F5F7FA; --muted:#A9B5C9; --faint:#6c7a92;
+  --ok:#3fbf83; --err:#e0616b; --warn:#dfa644;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg);
+  background-image:radial-gradient(rgba(255,255,255,.028) 1px, transparent 1px);
+  background-size:26px 26px;
+  color:var(--text);
+  font:14px/1.75 "Segoe UI",Tahoma,"Iranian Sans",sans-serif;
+}
+::selection{background:rgba(233,136,64,.35)}
+.mono{font-family:Consolas,"Cascadia Mono","Courier New",monospace}
+.ltr{direction:ltr;text-align:left}
+.ltr::placeholder{direction:rtl;text-align:right}
+.muted{color:var(--muted)}
+.small-text{font-size:12px}
+h2{font-size:17px;margin:0 0 12px;font-weight:700}
+h3{font-size:14.5px;margin:16px 0 8px}
+p{margin:6px 0}
+.lead{color:var(--text);font-size:13.5px}
+.hint{color:var(--muted);font-size:12.5px;margin:4px 0 10px}
+.lbl{display:block;font-size:12.5px;color:var(--muted);margin:14px 0 6px}
+a{color:var(--accent)}
+
+/* ======================= هدر و تب‌ها ======================= */
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:18px 22px 12px;max-width:1040px;margin:0 auto;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:9px;font-size:21px;font-weight:800;letter-spacing:.3px}
+.brand .b2{color:var(--accent)}
+.tagline{color:var(--muted);font-size:12.5px;margin-top:2px}
+.top-side{display:flex;gap:8px;align-items:center}
+.chip{font-size:11.5px;color:var(--muted);border:1px solid var(--line);border-radius:99px;padding:3px 11px}
+.chip.ok{color:var(--ok);border-color:rgba(63,191,131,.5)}
+.chip.err{color:var(--err);border-color:rgba(224,97,107,.5)}
+.tabs{display:flex;gap:2px;max-width:1040px;margin:0 auto;padding:0 12px;border-bottom:1px solid var(--line);overflow-x:auto}
+.tab-btn{background:none;border:none;border-bottom:2px solid transparent;color:var(--muted);padding:11px 15px;font:inherit;font-size:13.5px;cursor:pointer;white-space:nowrap}
+.tab-btn:hover{color:var(--text)}
+.tab-btn.active{color:var(--text);border-bottom-color:var(--accent)}
+main{max-width:1040px;margin:0 auto;padding:18px 16px 40px}
+.foot{max-width:1040px;margin:0 auto;padding:8px 16px 34px;color:var(--faint);font-size:11.5px}
+.view{display:none}
+.view.active{display:block;animation:fade .18s ease}
+@keyframes fade{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}
+
+/* ======================= کارت و فرم ======================= */
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-bottom:16px}
+.card.fatal{border-color:rgba(224,97,107,.6)}
+input[type=text],input[type=password],textarea{
+  width:100%;background:var(--field);border:1px solid var(--line);color:var(--text);
+  border-radius:8px;padding:10px 12px;font:inherit;
+}
+textarea{resize:vertical;min-height:110px}
+textarea.mono{font-family:Consolas,"Cascadia Mono","Courier New",monospace;font-size:12.5px;line-height:1.6}
+input:focus,textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(233,136,64,.14)}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid rgba(233,136,64,.55);outline-offset:1px}
+input[type=checkbox],input[type=radio]{accent-color:var(--accent);width:15px;height:15px;flex:none}
+input[type=range]{width:100%;accent-color:var(--accent);margin:6px 0 2px}
+.input-row{display:flex;gap:8px;align-items:stretch}
+.input-row input{flex:1}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.stat{margin-top:6px;font-size:11.5px;color:var(--muted)}
+
+/* ======================= دکمه‌ها و آیکون‌ها ======================= */
+.btn{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);background:#20335a;color:var(--text);
+  border-radius:8px;padding:9px 14px;cursor:pointer;font:inherit;font-size:13.5px;transition:background .15s,border-color .15s}
+.btn:hover{background:#263d6b}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#221206;font-weight:600}
+.btn.primary:hover{background:#f09753}
+.btn.ghost{background:transparent}
+.btn.ghost:hover{background:#20335a}
+.btn.danger{color:var(--err);border-color:rgba(224,97,107,.4);background:transparent}
+.btn.danger:hover{background:rgba(224,97,107,.12)}
+.btn.danger.armed,.btn.armed{background:var(--err);border-color:var(--err);color:#fff}
+.btn.small{padding:5px 10px;font-size:12.5px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.icon{display:inline-flex;flex:none}
+.icon svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.icon.big svg{width:22px;height:22px}
+
+/* ======================= وضعیت، متا، هشدار ======================= */
+.status{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted);min-height:20px;margin-top:10px}
+.status .dot{width:8px;height:8px;border-radius:50%;background:#5b6b85;flex:none}
+.status.ok{color:var(--ok)} .status.ok .dot{background:var(--ok)}
+.status.err{color:var(--err)} .status.err .dot{background:var(--err)}
+.status.busy{color:var(--warn)} .status.busy .dot{animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.3}}
+.meta{margin-top:10px;font-size:12.5px;color:var(--muted)}
+.warnbox{margin-top:10px;font-size:12.5px;color:var(--warn)}
+hr.sep{border:none;border-top:1px solid var(--line);margin:16px 0}
+
+/* ======================= توست ======================= */
+#toasts{position:fixed;bottom:18px;right:50%;transform:translateX(50%);z-index:99;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none}
+.toast{background:var(--field);border:1px solid var(--line);border-radius:8px;padding:9px 16px;font-size:13px;color:var(--text);
+  box-shadow:0 8px 26px rgba(0,0,0,.45);animation:tin .2s ease;max-width:90vw}
+.toast.ok{border-color:var(--ok)} .toast.err{border-color:var(--err)} .toast.warn{border-color:var(--warn)}
+.toast.out{opacity:0;transition:opacity .25s}
+@keyframes tin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* ======================= داشبورد ======================= */
+.quick-links{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.qlink{display:inline-flex;align-items:center;gap:8px;background:var(--card2);border:1px solid var(--line);color:var(--text);
+  border-radius:9px;padding:10px 14px;cursor:pointer;font:inherit;font-size:13px}
+.qlink:hover{border-color:var(--accent)}
+.envrow{display:flex;align-items:center;gap:10px;padding:9px 12px;border:1px solid var(--line);border-radius:9px;margin-top:8px;font-size:13px}
+.envrow .elabel{flex:1}
+.envrow .enote{color:var(--muted);font-size:11.5px}
+.envrow.ok .mark{color:var(--ok)} .envrow.err .mark{color:var(--err)} .envrow.warn .mark{color:var(--warn)}
+.envrow.err{border-color:rgba(224,97,107,.5)} .envrow.warn{border-color:rgba(223,166,68,.4)}
+.st-out{margin-top:12px}
+.st-line{display:flex;align-items:center;gap:9px;padding:7px 11px;border:1px solid var(--line);border-radius:8px;margin-top:6px;font-size:12.5px}
+.st-line.ok .st-mark{color:var(--ok)} .st-line.err .st-mark{color:var(--err)}
+.st-line.err{border-color:rgba(224,97,107,.45)}
+.st-name{flex:1}
+.st-note{color:var(--muted);font-size:11.5px}
+.st-head{color:var(--muted);font-size:12.5px}
+.st-sum{margin-top:12px;padding:10px 13px;border-radius:8px;font-size:13px;border:1px solid var(--line)}
+.st-sum.ok{color:var(--ok);border-color:rgba(63,191,131,.5)}
+.st-sum.err{color:var(--err);border-color:rgba(224,97,107,.5)}
+
+/* ======================= تولید رمز ======================= */
+.opt-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px;margin-top:8px}
+.opt{display:flex;align-items:center;gap:9px;background:var(--card2);border:1px solid var(--line);border-radius:8px;padding:9px 12px;cursor:pointer;font-size:13px}
+.opt:hover{border-color:#33486f}
+
+/* ======================= خزانه ======================= */
+.vhead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.row-actions{display:flex;gap:7px;flex-wrap:wrap}
+.vsearch{display:flex;align-items:center;gap:8px;background:var(--field);border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin:12px 0 4px}
+.vsearch input{flex:1;background:none;border:none;color:var(--text);font:inherit}
+.vsearch input:focus{box-shadow:none;border:none;outline:none}
+.vsearch .icon{color:var(--muted)}
+.vrow{display:flex;align-items:flex-start;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;margin-top:8px;background:var(--card2);flex-wrap:wrap}
+.vinfo{flex:1;min-width:180px}
+.vtitle{font-weight:600}
+.vsub{color:var(--muted);font-size:12.5px;margin-top:2px}
+.vnote{color:var(--muted);font-size:12px;margin-top:4px;white-space:pre-wrap}
+.vdate{width:100%;color:var(--faint);font-size:11.5px}
+.vpw{display:flex;align-items:center;gap:6px;direction:ltr}
+.vpass{font-family:Consolas,monospace;font-size:13px;letter-spacing:1px;min-width:88px;overflow:hidden;text-overflow:ellipsis;max-width:220px}
+.vbtns{display:flex;gap:6px}
+.vempty{color:var(--muted);font-size:13px;padding:14px 4px}
+.file-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:6px}
+
+/* ======================= تنظیمات ======================= */
+.kdf-opt{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:9px;padding:11px 13px;margin-top:8px;cursor:pointer;font-size:13px}
+.kdf-opt:hover{border-color:#33486f}
+.kdf-opt input{margin-top:4px}
+.bmap{display:flex;flex-wrap:wrap;gap:4px;margin:12px 0 8px;direction:ltr}
+.bseg{padding:7px 10px;border-radius:6px;font-size:11.5px;font-weight:600;white-space:nowrap;color:#101827}
+.s-ver{background:#E98840}.s-cipher{background:#e0a067}.s-kdf{background:#d8b285}.s-kdfp{background:#b9ab93}
+.s-salt{background:#8fd0ac}.s-nonce{background:#8fc3d4}.s-ct{background:#41527a;color:#dbe4f5}
+.blegend{color:var(--muted);font-size:12px;margin-top:4px}
+.lim{width:100%;border-collapse:collapse;margin-top:10px;font-size:12.5px}
+.lim td{border:1px solid var(--line);padding:7px 10px;color:var(--muted)}
+.lim td:first-child{color:var(--text);width:42%}
+.notes{margin:8px 0 0;padding-right:18px;color:var(--muted);font-size:13px}
+.notes li{margin-bottom:8px}
+.notes b{color:var(--text)}
+
+@media (max-width:640px){
+  .card{padding:16px}
+  .top{padding:14px 14px 8px}
+  .vpass{max-width:130px}
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div>
+    <div class="brand"><span class="icon big" data-icon="shield"></span><span class="b1">QR</span><span class="b2">Safe</span></div>
+    <div class="tagline">جعبه‌ابزار رمزنگاری محلی — همه‌چیز روی همین دستگاه، بدون شبکه</div>
+  </div>
+  <div class="top-side">
+    <span class="chip mono">v0.1</span>
+    <span class="chip" id="envChip">در حال بررسی محیط…</span>
+  </div>
+</header>
+
+<nav class="tabs" role="tablist">
+  <button class="tab-btn active" data-view="dashboard" role="tab" aria-selected="true">داشبورد</button>
+  <button class="tab-btn" data-view="encrypt" role="tab" aria-selected="false">رمزگذاری متن</button>
+  <button class="tab-btn" data-view="decrypt" role="tab" aria-selected="false">رمزگشایی متن</button>
+  <button class="tab-btn" data-view="genpass" role="tab" aria-selected="false">تولید رمز</button>
+  <button class="tab-btn" data-view="vault" role="tab" aria-selected="false">خزانه رمزها</button>
+  <button class="tab-btn" data-view="settings" role="tab" aria-selected="false">تنظیمات و اطلاعات</button>
+</nav>
+
+<main>
+
+<!-- ============ داشبورد ============ -->
+<section id="view-dashboard" class="view active">
+  <div class="card fatal" id="fatalCard" hidden>
+    <h2>اجرای رمزنگاری ممکن نیست</h2>
+    <p>این مرورگر قابلیت‌های ضروری (Web Crypto API) را ارائه نمی‌دهد. QRSafe برای حفظ امنیت، عملیات رمزنگاری را غیرفعال می‌کند و به هیچ روش جایگزین ضعیف‌تری سقوط نمی‌کند. لطفاً از نسخهٔ به‌روز Chrome، Edge یا Firefox استفاده کنید.</p>
+  </div>
+
+  <div class="card">
+    <h2>QRSafe چیست؟</h2>
+    <p class="lead">رمزگذاری و رمزگشایی متن با AES-256-GCM، مشتق‌سازی کلید از رمز اصلی، تولید رمز تصادفی امن و یک خزانهٔ محلی برای حساب‌ها. همهٔ پردازش‌ها به‌صورت محلی انجام می‌شود؛ هیچ داده‌ای از این صفحه خارج نمی‌شود و هیچ درخواست شبکه‌ای انجام نمی‌گیرد.</p>
+    <div class="quick-links">
+      <button class="qlink" data-goto="encrypt"><span class="icon" data-icon="lock"></span>رمزگذاری یک متن</button>
+      <button class="qlink" data-goto="decrypt"><span class="icon" data-icon="key"></span>بازکردن یک کد QRS1</button>
+      <button class="qlink" data-goto="genpass"><span class="icon" data-icon="zap"></span>ساختن رمز قوی</button>
+      <button class="qlink" data-goto="vault"><span class="icon" data-icon="unlock"></span>خزانهٔ رمزها</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>سازگاری محیط اجرا</h2>
+    <p class="hint">این بررسی‌ها همین حالا و در همین مرورگر اجرا می‌شوند، نه روی کاغذ.</p>
+    <div id="envChecks"></div>
+  </div>
+
+  <div class="card">
+    <h2>خودآزمایی رمزنگاری</h2>
+    <p class="hint">مجموعه‌ای از آزمون‌های واقعی (round-trip متن فارسی/انگلیسی/ایموجی، دستکاری بایت‌ها، پسورد غلط، نسخهٔ ناشناختهٔ قالب، پارامتر KDF خارج از محدوده، تازگی salt/nonce و…) را اجرا و نتیجه را همین‌جا نشان می‌دهد. آزمون‌ها با پارامتر سبک KDF اجرا می‌شوند تا سریع باشند؛ عملیات عادی شما از سطح انتخابی در تنظیمات استفاده می‌کند.</p>
+    <button class="btn primary needs-crypto" id="selfTestBtn"><span class="icon" data-icon="check"></span>اجرای خودآزمایی</button>
+    <div id="selfTestOut" class="st-out"></div>
+  </div>
+</section>
+
+<!-- ============ رمزگذاری ============ -->
+<section id="view-encrypt" class="view">
+  <div class="card">
+    <h2>رمزگذاری متن</h2>
+    <label class="lbl" for="encText">متن ورودی</label>
+    <textarea id="encText" placeholder="متنی که باید رمزگذاری شود… (فارسی، انگلیسی، ایموجی، چندخطی)"></textarea>
+    <div class="stat mono" id="encStats"></div>
+
+    <label class="lbl" for="encPass">رمز اصلی <span class="muted">(حداقل ۸ نویسه — بدون این رمز بازیابی ممکن نیست و هیچ‌جا ذخیره نمی‌شود)</span></label>
+    <div class="input-row">
+      <input type="password" id="encPass" class="mono ltr" autocomplete="new-password">
+      <button class="btn ghost small" id="encTogglePass" aria-label="نمایش رمز" type="button"><span class="icon" data-icon="eye"></span></button>
+      <button class="btn small" id="encGenPassBtn" type="button"><span class="icon" data-icon="zap"></span>رمز تصادفی</button>
+    </div>
+
+    <div class="actions">
+      <button class="btn primary needs-crypto" id="encBtn" type="button"><span class="icon" data-icon="lock"></span>رمزگذاری</button>
+      <button class="btn" id="encClear" type="button"><span class="icon" data-icon="trash"></span>پاک‌کردن ورودی</button>
+    </div>
+    <div class="status" id="encStatus"></div>
+  </div>
+
+  <div class="card">
+    <h2>خروجی رمزگذاری‌شده (قالب QRS1)</h2>
+    <textarea id="encOut" class="mono ltr" readonly placeholder="QRS1.…" style="min-height:130px"></textarea>
+    <div class="actions">
+      <button class="btn" id="encCopy" type="button"><span class="icon" data-icon="copy"></span>کپی کد</button>
+      <button class="btn" id="encDlQrs" type="button"><span class="icon" data-icon="download"></span>ذخیرهٔ .qrs</button>
+      <button class="btn" id="encDlTxt" type="button"><span class="icon" data-icon="file"></span>ذخیرهٔ .txt</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ رمزگشایی ============ -->
+<section id="view-decrypt" class="view">
+  <div class="card">
+    <h2>رمزگشایی متن</h2>
+    <label class="lbl" for="decCode">کد رمزگذاری‌شده</label>
+    <textarea id="decCode" class="mono ltr" placeholder="QRS1.…" style="min-height:120px"></textarea>
+    <div class="file-row">
+      <label class="btn" for="decFile"><span class="icon" data-icon="upload"></span>انتخاب فایل (.qrs / .txt)</label>
+      <input type="file" id="decFile" accept=".qrs,.txt,text/plain" hidden>
+      <span class="muted small-text" id="decFileName">فایلی انتخاب نشده</span>
+    </div>
+
+    <label class="lbl" for="decPass">رمز اصلی</label>
+    <div class="input-row">
+      <input type="password" id="decPass" class="mono ltr" autocomplete="current-password">
+      <button class="btn ghost small" id="decTogglePass" aria-label="نمایش رمز" type="button"><span class="icon" data-icon="eye"></span></button>
+    </div>
+
+    <div class="actions">
+      <button class="btn primary needs-crypto" id="decBtn" type="button"><span class="icon" data-icon="key"></span>رمزگشایی</button>
+      <button class="btn" id="decClear" type="button"><span class="icon" data-icon="trash"></span>پاک‌کردن همه</button>
+    </div>
+    <div class="status" id="decStatus"></div>
+  </div>
+
+  <div class="card">
+    <h2>متن بازیابی‌شده</h2>
+    <textarea id="decOut" readonly placeholder="در صورت موفقیت کاملِ احراز اصالت، متن اصلی اینجا نمایش داده می‌شود…"></textarea>
+    <div class="actions">
+      <button class="btn" id="decCopy" type="button"><span class="icon" data-icon="copy"></span>کپی متن بازیابی‌شده</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ تولید رمز ============ -->
+<section id="view-genpass" class="view">
+  <div class="card">
+    <h2>تولید رمز تصادفی</h2>
+    <p class="hint">تولید فقط با مولد تصادفی امن مرورگر (getRandomValues) و با نمونه‌گیری بدون سوگیری پیمانه‌ای انجام می‌شود.</p>
+
+    <label class="lbl" for="pwLen">طول رمز: <span class="mono" id="pwLenVal">۲۰</span> نویسه</label>
+    <input type="range" id="pwLen" min="4" max="128" value="20">
+
+    <div class="opt-grid">
+      <label class="opt"><input type="checkbox" id="pwLower" checked> حروف کوچک (a–z)</label>
+      <label class="opt"><input type="checkbox" id="pwUpper" checked> حروف بزرگ (A–Z)</label>
+      <label class="opt"><input type="checkbox" id="pwDigits" checked> اعداد (0–9)</label>
+      <label class="opt"><input type="checkbox" id="pwSymbols" checked> نمادها (!@#$…)</label>
+      <label class="opt"><input type="checkbox" id="pwNoAmbig" checked> حذف نویسه‌های مبهم (O 0 o I l 1)</label>
+    </div>
+
+    <div class="actions">
+      <button class="btn primary" id="pwBtn" type="button"><span class="icon" data-icon="zap"></span>تولید رمز</button>
+      <button class="btn" id="pwRegen" type="button"><span class="icon" data-icon="refresh"></span>تولید مجدد</button>
+    </div>
+    <div class="status" id="pwStatus"></div>
+
+    <label class="lbl" for="pwOut">رمز تولیدشده</label>
+    <input type="text" id="pwOut" class="mono ltr" readonly>
+    <div class="actions">
+      <button class="btn" id="pwCopy" type="button"><span class="icon" data-icon="copy"></span>کپی</button>
+      <button class="btn" id="pwUseEnc" type="button"><span class="icon" data-icon="lock"></span>انتقال به فیلد رمزگذاری</button>
+    </div>
+    <div class="meta" id="pwMeta"></div>
+    <div class="warnbox" id="pwWarn"></div>
+  </div>
+</section>
+
+<!-- ============ خزانه ============ -->
+<section id="view-vault" class="view">
+
+  <div class="card" id="vaultNone" hidden>
+    <h2>ساخت خزانه</h2>
+    <p class="hint">خزانه، فهرست حساب‌ها و رمزهای شما را به‌صورت یک بستهٔ رمزگذاری‌شده (AES-256-GCM + مشتق‌سازی کلید) فقط روی همین دستگاه نگه می‌دارد. «رمز خزانه» جدا از رمزهای اصلی رمزگذاری متن است و هیچ‌جا ذخیره نمی‌شود — فراموشی آن یعنی از دست رفتن همیشگی محتوا.</p>
+    <div class="warnbox" id="vaultStorageWarn" hidden>ذخیره‌سازی محلی (localStorage) در این مرورگر یا حالت اجرا در دسترس نیست؛ خزانه کار نمی‌کند.</div>
+    <label class="lbl" for="vsPass1">رمز خزانه (حداقل ۸ نویسه)</label>
+    <div class="input-row">
+      <input type="password" id="vsPass1" class="mono ltr" autocomplete="new-password">
+      <button class="btn ghost small" id="vsEye1" aria-label="نمایش رمز" type="button"><span class="icon" data-icon="eye"></span></button>
+    </div>
+    <label class="lbl" for="vsPass2">تکرار رمز</label>
+    <div class="input-row">
+      <input type="password" id="vsPass2" class="mono ltr" autocomplete="new-password">
+      <button class="btn ghost small" id="vsEye2" aria-label="نمایش رمز" type="button"><span class="icon" data-icon="eye"></span></button>
+    </div>
+    <div class="actions">
+      <button class="btn primary needs-crypto" id="vsCreate" type="button"><span class="icon" data-icon="lock"></span>ساخت خزانه</button>
+    </div>
+    <div class="status" id="vsStatus"></div>
+  </div>
+
+  <div class="card" id="vaultLocked" hidden>
+    <h2>خزانه قفل است</h2>
+    <p class="hint" id="vaultLockMsg"></p>
+    <label class="lbl" for="vaultPass">رمز خزانه</label>
+    <div class="input-row">
+      <input type="password" id="vaultPass" class="mono ltr" autocomplete="current-password">
+      <button class="btn ghost small" id="vaultEye" aria-label="نمایش رمز" type="button"><span class="icon" data-icon="eye"></span></button>
+    </div>
+    <div class="actions">
+      <button class="btn primary needs-crypto" id="vaultUnlockBtn" type="button"><span class="icon" data-icon="unlock"></span>بازکردن خزانه</button>
+    </div>
+    <hr class="sep">
+    <h3>بازیابی از فایل پشتیبان</h3>
+    <div class="file-row">
+      <label class="btn" for="vaultRestoreFile"><span class="icon" data-icon="upload"></span>انتخاب فایل .qrvault</label>
+      <input type="file" id="vaultRestoreFile" accept=".qrvault,.qrs,.txt" hidden>
+      <span class="muted small-text" id="vaultRestoreName">فایلی انتخاب نشده</span>
+    </div>
+    <div class="actions">
+      <button class="btn needs-crypto" id="vaultRestoreBtn" type="button"><span class="icon" data-icon="key"></span>بازیابی با رمز واردشده در بالا</button>
+    </div>
+    <div class="status" id="vaultStatus"></div>
+    <hr class="sep">
+    <div class="actions">
+      <button class="btn danger js-vault-delete" type="button"><span class="icon" data-icon="trash"></span>حذف کامل خزانه از این دستگاه</button>
+    </div>
+  </div>
+
+  <div class="card" id="vaultOpen" hidden>
+    <div class="vhead">
+      <h2>خزانه باز است</h2>
+      <div class="row-actions">
+        <button class="btn small" id="vaultAdd" type="button"><span class="icon" data-icon="plus"></span>افزودن</button>
+        <button class="btn small" id="vaultBackupBtn" type="button"><span class="icon" data-icon="download"></span>پشتیبان‌گیری</button>
+        <button class="btn small" id="vaultLockBtn" type="button"><span class="icon" data-icon="lock"></span>قفل</button>
+        <button class="btn small danger js-vault-delete" type="button">حذف کامل</button>
+      </div>
+    </div>
+    <div class="vsearch">
+      <span class="icon" data-icon="search"></span>
+      <input type="text" id="vaultSearch" placeholder="جستجو در نام سرویس یا نام کاربری…">
+    </div>
+    <div id="vaultCount" class="muted small-text"></div>
+    <div id="vaultForm" hidden>
+      <h3 id="vfTitle"></h3>
+      <label class="lbl" for="vfService">نام سرویس یا حساب (الزامی)</label>
+      <input type="text" id="vfService" maxlength="200">
+      <label class="lbl" for="vfUser">نام کاربری (اختیاری)</label>
+      <input type="text" id="vfUser" class="ltr" maxlength="200" autocomplete="off">
+      <label class="lbl" for="vfPass">رمز عبور</label>
+      <div class="input-row">
+        <input type="password" id="vfPass" class="mono ltr" maxlength="500" autocomplete="off">
+        <button class="btn ghost small" id="vfEye" aria-label="نمایش رمز" type="button"><span class="icon" data-icon="eye"></span></button>
+        <button class="btn small" id="vfGen" type="button"><span class="icon" data-icon="zap"></span>تولید</button>
+      </div>
+      <label class="lbl" for="vfNote">یادداشت (اختیاری)</label>
+      <textarea id="vfNote" maxlength="2000" style="min-height:64px"></textarea>
+      <div class="actions">
+        <button class="btn primary needs-crypto" id="vfSave" type="button"><span class="icon" data-icon="check"></span>ذخیره در خزانه</button>
+        <button class="btn" id="vfCancel" type="button">انصراف</button>
+      </div>
+    </div>
+    <div id="vaultList"></div>
+  </div>
+</section>
+
+<!-- ============ تنظیمات ============ -->
+<section id="view-settings" class="view">
+  <div class="card">
+    <h2>سطح مشتق‌سازی کلید (KDF)</h2>
+    <p class="hint">سطح انتخابی روی خروجی‌های جدید و ذخیرهٔ مجدد خزانه اعمال می‌شود. رمزگشایی خروجی‌های قبلی تحت تأثیر قرار نمی‌گیرد، چون پارامترهای KDF داخل خود کد ذخیره می‌شوند. مقادیر خارج از بازهٔ مجاز پذیرفته نمی‌شوند.</p>
+    <label class="kdf-opt"><input type="radio" name="kdfLevel" value="fast"><div><b>سریع</b> — ۲۱۰٬۰۰۰ تکرار. مناسب آزمایش و دستگاه‌های کند.</div></label>
+    <label class="kdf-opt"><input type="radio" name="kdfLevel" value="balanced"><div><b>استاندارد (پیش‌فرض)</b> — ۶۵۰٬۰۰۰ تکرار، مطابق توصیهٔ OWASP برای PBKDF2-HMAC-SHA256.</div></label>
+    <label class="kdf-opt"><input type="radio" name="kdfLevel" value="strong"><div><b>سخت</b> — ۱٬۵۰۰٬۰۰۰ تکرار. برای داده‌های بسیار حساس؛ هر عملیات کندتر انجام می‌شود.</div></label>
+    <div class="meta" id="kdfNow"></div>
+  </div>
+
+  <div class="card">
+    <h2>قالب QRS1</h2>
+    <p class="hint">هر خروجی با پیشوند متنی <span class="mono">QRS1.</span> آغاز می‌شود و پس از آن یک رشتهٔ Base64URL (بدون padding) می‌آید که ساختار باینری نسخه‌دار زیر را کد می‌کند:</p>
+    <div class="bmap">
+      <div class="bseg s-ver">version · 1B</div>
+      <div class="bseg s-cipher">cipher · 1B</div>
+      <div class="bseg s-kdf">kdf · 1B</div>
+      <div class="bseg s-kdfp">kdf param ver · 1B</div>
+      <div class="bseg s-kdfp">iterations · 4B</div>
+      <div class="bseg s-kdfp">salt len · 2B</div>
+      <div class="bseg s-salt">salt · 16B</div>
+      <div class="bseg s-nonce">nonce len · 2B</div>
+      <div class="bseg s-nonce">nonce · 12B</div>
+      <div class="bseg s-ct">ct len · 4B</div>
+      <div class="bseg s-ct">ciphertext + 16B tag</div>
+    </div>
+    <div class="blegend">نارنجی: سرآیند و پارامترهای KDF · سبز: salt · آبی: nonce · خاکستری: دادهٔ رمزشده + برچسب احراز اصالت</div>
+    <table class="lim">
+      <tr><td>نسخهٔ قالب</td><td>فقط ۱ پذیرفته می‌شود؛ نسخهٔ دیگر با پیام روشن رد می‌شود</td></tr>
+      <tr><td>الگوریتم رمزگذاری</td><td>شناسهٔ ۱ = AES-256-GCM (برچسب ۱۲۸ بیتی)</td></tr>
+      <tr><td>الگوریتم KDF</td><td>شناسهٔ ۲ = PBKDF2-HMAC-SHA256 (شناسهٔ ۱ برای Argon2id رزرو شده)</td></tr>
+      <tr><td>تعداد تکرار KDF</td><td>بین ۵۰٬۰۰۰ و ۸٬۰۰۰٬۰۰۰ — خارج از بازه پیش از اجرا رد می‌شود</td></tr>
+      <tr><td>طول salt</td><td>بین ۸ و ۶۴ بایت (پیش‌فرض ۱۶)</td></tr>
+      <tr><td>طول nonce</td><td>دقیقاً ۱۲ بایت</td></tr>
+      <tr><td>حداکثر متن ورودی</td><td>۲۰۰٬۰۰۰ نویسه</td></tr>
+      <tr><td>حداکثر دادهٔ رمز</td><td>۴ مگابایت</td></tr>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2>محدودیت‌ها و نکات امنیتی</h2>
+    <ul class="notes">
+      <li><b>رمز اصلی هرگز ذخیره یا منتقل نمی‌شود.</b> اگر فراموش شود، داده به هیچ روشی بازیابی نمی‌شود — عمداً هیچ درِ پشتی وجود ندارد.</li>
+      <li>پس از هر عملیات موفق رمزگذاری/رمزگشایی، فیلد رمز به‌صورت خودکار پاک می‌شود.</li>
+      <li>جاوااسکریپت تضمین نمی‌کند که همهٔ نسخه‌های میانیِ متن حساس از RAM پاک شوند؛ این محدودیت ذاتی پلتفرم است.</li>
+      <li>کپی در مرورگرهایی که Clipboard API را نمی‌دهند، از طریق یک textarea مخفیِ لحظه‌ای انجام می‌شود (روش استاندارد جایگزین).</li>
+      <li>فایل <span class="mono">.qrs</span> فقط یک ظرف داده است؛ اجرا کردنش به‌عنوان برنامه ممکن نیست و نباید انجام شود.</li>
+      <li>خروجی رمزگذاری‌شده بدون رمز اصلی بی‌فایده است؛ اما فایل و رمز را در جای جدا نگه دارید.</li>
+      <li>در حالت اجرای محلی (file://) هیچ شبکه‌ای در کار نیست، ولی هر کسی که هم به فایل و هم به رمز دسترسی داشته باشد می‌تواند داده را باز کند.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>داده‌های محلی</h2>
+    <p class="hint">QRSafe فقط دو کلید در localStorage می‌سازد: <span class="mono">qrsafe_settings_v1</span> (سطح KDF — غیرحساس) و <span class="mono">qrsafe_vault_v1</span> (خزانه — فقط به‌صورت رمزگذاری‌شدهٔ QRS1). ورودی‌ها و خروجی‌های رمزگذاری متن هرگز ذخیره نمی‌شوند.</p>
+    <div class="actions">
+      <button class="btn danger" id="wipeBtn" type="button"><span class="icon" data-icon="trash"></span>پاک‌کردن همهٔ داده‌های محلی</button>
+    </div>
+  </div>
+</section>
+
+</main>
+<footer class="foot">QRSafe v0.1 • اجرای کاملاً محلی و آفلاین • بدون تلمتری، بدون حساب، بدون شبکه</footer>
+<div id="toasts"></div>
+
+<script>
+'use strict';
+/* ============================================================
+   QRSafe v0.1 — بخش ۱: ثابت‌ها و پیکربندی
+   ============================================================ */
+const APP = { name:'QRSafe', version:'0.1', prefix:'QRS1.' };
+
+const LIMITS = {
+  maxPlainChars:   200000,
+  maxCodeChars:    6000000,
+  maxPayloadBytes: 4 * 1024 * 1024,
+  minCtBytes:      16,          // حداقل برچسب احراز اصالت GCM
+  maxCtBytes:      4 * 1024 * 1024,
+  saltMin: 8, saltMax: 64, saltDefault: 16,
+  nonceLen: 12,
+  iterMin: 50000, iterMax: 8000000,
+  minPasswordLen: 8,
+  minPwLen: 4, maxPwLen: 256,
+  maxVaultRecords: 300,
+  maxFileBytes: 6 * 1024 * 1024,
+  maxVaultBytes: 512 * 1024,
+};
+
+const CIPHER_ALG = { AES_256_GCM: 1 };
+const KDF_ALG    = { PBKDF2_SHA256: 2 };   // شناسهٔ ۱ برای Argon2id رزرو شده است
+const FORMAT_VERSION = 1, KDF_PARAM_VERSION = 1;
+
+const KDF_LEVELS = {
+  fast:     { id:'fast',     label:'سریع',      iterations:210000,   desc:'۲۱۰٬۰۰۰ تکرار' },
+  balanced: { id:'balanced', label:'استاندارد', iterations:650000,   desc:'۶۵۰٬۰۰۰ تکرار (توصیهٔ OWASP)' },
+  strong:   { id:'strong',   label:'سخت',       iterations:1500000,  desc:'۱٬۵۰۰٬۰۰۰ تکرار' },
+};
+const DEFAULT_KDF_LEVEL = 'balanced';
+
+const LS_VAULT = 'qrsafe_vault_v1';
+const LS_SETTINGS = 'qrsafe_settings_v1';
+
+/* ============================================================
+   بخش ۲: ابزارهای بایتی و Base64URL
+   ============================================================ */
+const TE = new TextEncoder();
+const TD = new TextDecoder('utf-8', { fatal: true });
+
+function qerr(msg){ const e = new Error(msg); e.isQErr = true; return e; }
+function userMsg(e){ return (e && e.isQErr) ? e.message : 'خطای غیرمنتظره رخ داد؛ عملیات انجام نشد.'; }
+
+function concatBytes(){
+  let total = 0;
+  for (const a of arguments) total += a.length;
+  const out = new Uint8Array(total);
+  let off = 0;
+  for (const a of arguments){ out.set(a, off); off += a.length; }
+  return out;
+}
+function u16be(n){ return new Uint8Array([(n >>> 8) & 255, n & 255]); }
+function u32be(n){ return new Uint8Array([(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255]); }
+function readU16(b, off){ return (b[off] << 8) | b[off + 1]; }
+function readU32(b, off){ return (((b[off] << 24) | (b[off+1] << 16) | (b[off+2] << 8) | b[off+3]) >>> 0); }
+
+function bytesToB64url(bytes){
+  let bin = '';
+  const CH = 0x8000;
+  for (let i = 0; i < bytes.length; i += CH){
+    bin += String.fromCharCode.apply(null, bytes.subarray(i, i + CH));
+  }
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+function b64urlToBytes(str){
+  if (!/^[A-Za-z0-9_-]+$/.test(str)) throw qerr('ساختار کد معتبر نیست (نویسهٔ نامجاز در بخش Base64URL).');
+  let b64 = str.replace(/-/g, '+').replace(/_/g, '/');
+  const rem = b64.length % 4;
+  if (rem === 1) throw qerr('ساختار کد معتبر نیست (طول Base64 نامعتبر).');
+  if (rem) b64 += '='.repeat(4 - rem);
+  let bin;
+  try { bin = atob(b64); }
+  catch(e){ throw qerr('ساختار کد معتبر نیست (Base64 رمزگشایی نشد).'); }
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+function randomBytes(n){
+  const b = new Uint8Array(n);
+  crypto.getRandomValues(b);
+  return b;
+}
+
+/* ============================================================
+   بخش ۳: آداپتور مشتق‌سازی کلید (KDF)
+   ============================================================ */
+function validateKdfParams(kdfId, params){
+  if (kdfId !== KDF_ALG.PBKDF2_SHA256) throw qerr('الگوریتم مشتق‌سازی کلید پشتیبانی نمی‌شود.');
+  if (!params || !Number.isInteger(params.iterations)) throw qerr('پارامترهای KDF نامعتبر است.');
+  if (params.iterations < LIMITS.iterMin || params.iterations > LIMITS.iterMax)
+    throw qerr('پارامتر KDF (تعداد تکرار) خارج از محدودهٔ مجاز است.');
+}
+
+async function deriveAesKey(password, salt, kdfId, kdfParams, usages){
+  validateKdfParams(kdfId, kdfParams);
+  if (typeof password !== 'string' || password.length === 0) throw qerr('رمز اصلی خالی است.');
+  const pwBytes = TE.encode(password);
+  try {
+    const baseKey = await crypto.subtle.importKey('raw', pwBytes, 'PBKDF2', false, ['deriveKey']);
+    return await crypto.subtle.deriveKey(
+      { name:'PBKDF2', hash:'SHA-256', salt: salt, iterations: kdfParams.iterations },
+      baseKey,
+      { name:'AES-GCM', length: 256 },
+      false,        // کلید غیرقابل استخراج
+      usages
+    );
+  } finally {
+    pwBytes.fill(0); // تلاش برای پاک‌سازی (تضمین قطعی RAM وجود ندارد)
+  }
+}
+
+/* ============================================================
+   بخش ۴: قالب QRS1 — بسته‌بندی و تجزیهٔ اعتبارسنجی‌شده
+   ============================================================ */
+function packQRS1(p){
+  if (p.cipherId !== CIPHER_ALG.AES_256_GCM) throw qerr('الگوریتم رمزگذاری نامعتبر است.');
+  validateKdfParams(p.kdfId, p.kdfParams);
+  if (!(p.salt instanceof Uint8Array) || p.salt.length < LIMITS.saltMin || p.salt.length > LIMITS.saltMax)
+    throw qerr('سالت نامعتبر است.');
+  if (!(p.nonce instanceof Uint8Array) || p.nonce.length !== LIMITS.nonceLen)
+    throw qerr('nonce نامعتبر است.');
+  if (!(p.ct instanceof Uint8Array) || p.ct.length < LIMITS.minCtBytes || p.ct.length > LIMITS.maxCtBytes)
+    throw qerr('دادهٔ رمزشده خارج از محدودهٔ مجاز است.');
+
+  const kdfBlock = concatBytes(
+    new Uint8Array([KDF_PARAM_VERSION]),
+    u32be(p.kdfParams.iterations),
+    u16be(p.salt.length),
+    p.salt
+  );
+  const body = concatBytes(
+    new Uint8Array([FORMAT_VERSION, p.cipherId, p.kdfId]),
+    kdfBlock,
+    u16be(p.nonce.length), p.nonce,
+    u32be(p.ct.length), p.ct
+  );
+  if (body.length > LIMITS.maxPayloadBytes) throw qerr('حجم داده از حد مجاز بیشتر است.');
+  return APP.prefix + bytesToB64url(body);
+}
+
+function needBytes(bytes, off, n){
+  if (off + n > bytes.length) throw qerr('کد ناقص است (سرآیند کامل نیست).');
+}
+
+function parseQRS1(rawText){
+  if (typeof rawText !== 'string') throw qerr('کد معتبر نیست.');
+  const text = rawText.replace(/\s+/g, '');
+  if (text.length === 0) throw qerr('کد خالی است.');
+  if (text.length > LIMITS.maxCodeChars) throw qerr('کد از حد مجاز طولانی‌تر است.');
+  if (!text.startsWith(APP.prefix)) throw qerr('قالب شناخته نشد؛ کد باید با «QRS1.» آغاز شود.');
+  const payload = text.slice(APP.prefix.length);
+  if (payload.length < 24) throw qerr('کد ناقص است.');
+
+  const bytes = b64urlToBytes(payload);
+  if (bytes.length > LIMITS.maxPayloadBytes) throw qerr('حجم داده از حد مجاز بیشتر است.');
+  if (bytes.length < 3) throw qerr('کد ناقص است.');
+
+  const version = bytes[0];
+  if (version !== FORMAT_VERSION) throw qerr('نسخهٔ قالب ناشناخته است (نسخهٔ ' + version + ' پشتیبانی نمی‌شود).');
+  const cipherId = bytes[1];
+  if (cipherId !== CIPHER_ALG.AES_256_GCM) throw qerr('الگوریتم رمزگذاری ناشناخته است.');
+  const kdfId = bytes[2];
+
+  let off = 3, kdfParams = null, salt = null;
+  if (kdfId === KDF_ALG.PBKDF2_SHA256){
+    needBytes(bytes, off, 7);
+    const paramVer = bytes[off];
+    if (paramVer !== KDF_PARAM_VERSION) throw qerr('نسخهٔ پارامترهای KDF ناشناخته است.');
+    const iterations = readU32(bytes, off + 1);
+    const saltLen = readU16(bytes, off + 5);
+    off += 7;
+    if (iterations < LIMITS.iterMin || iterations > LIMITS.iterMax)
+      throw qerr('پارامتر KDF (تعداد تکرار) خارج از محدودهٔ مجاز است.');
+    if (saltLen < LIMITS.saltMin || saltLen > LIMITS.saltMax)
+      throw qerr('طول salt خارج از محدودهٔ مجاز است.');
+    needBytes(bytes, off, saltLen);
+    salt = bytes.slice(off, off + saltLen); off += saltLen;
+    kdfParams = { iterations: iterations };
+  } else {
+    throw qerr('الگوریتم مشتق‌سازی کلید ناشناخته است (شناسهٔ ' + kdfId + ').');
+  }
+
+  needBytes(bytes, off, 2);
+  const nonceLen = readU16(bytes, off); off += 2;
+  if (nonceLen !== LIMITS.nonceLen) throw qerr('طول nonce نامعتبر است.');
+  needBytes(bytes, off, nonceLen);
+  const nonce = bytes.slice(off, off + nonceLen); off += nonceLen;
+
+  needBytes(bytes, off, 4);
+  const ctLen = readU32(bytes, off); off += 4;
+  if (ctLen < LIMITS.minCtBytes || ctLen > LIMITS.maxCtBytes)
+    throw qerr('طول دادهٔ رمزشده خارج از محدودهٔ مجاز است.');
+  if (off + ctLen !== bytes.length) throw qerr('طول داده با سرآیند همخوان نیست (کد خراب است).');
+  const ct = bytes.slice(off, off + ctLen);
+
+  return { version, cipherId, kdfId, kdfParams, salt, nonce, ct };
+}
+
+/* ============================================================
+   بخش ۵: ماژول رمزگذاری و رمزگشایی
+   ============================================================ */
+async function encryptText(plaintext, password, kdfLevelId){
+  if (typeof plaintext !== 'string' || plaintext.length === 0) throw qerr('متن ورودی خالی است.');
+  if (plaintext.length > LIMITS.maxPlainChars) throw qerr('متن از حد مجاز (۲۰۰٬۰۰۰ نویسه) طولانی‌تر است.');
+  if (typeof password !== 'string' || password.length < LIMITS.minPasswordLen)
+    throw qerr('رمز اصلی باید حداقل ۸ نویسه باشد.');
+  const level = KDF_LEVELS[kdfLevelId] || currentKdf();
+  const data = TE.encode(plaintext);
+  try {
+    // برای هر عملیات: salt و nonce تازه و مستقل
+    const salt  = randomBytes(LIMITS.saltDefault);
+    const nonce = randomBytes(LIMITS.nonceLen);
+    const kdfParams = { iterations: level.iterations };
+    const key = await deriveAesKey(password, salt, KDF_ALG.PBKDF2_SHA256, kdfParams, ['encrypt']);
+    const ct = new Uint8Array(await crypto.subtle.encrypt(
+      { name:'AES-GCM', iv: nonce, tagLength: 128 }, key, data));
+    return packQRS1({ cipherId: CIPHER_ALG.AES_256_GCM, kdfId: KDF_ALG.PBKDF2_SHA256, kdfParams, salt, nonce, ct });
+  } finally {
+    data.fill(0);
+  }
+}
+
+async function decryptCode(code, password){
+  const pkt = parseQRS1(code);            // اعتبارسنجی کامل پیش از هر محاسبهٔ سنگین
+  if (typeof password !== 'string' || password.length === 0) throw qerr('رمز اصلی خالی است.');
+  const key = await deriveAesKey(password, pkt.salt, pkt.kdfId, pkt.kdfParams, ['decrypt']);
+  let pt;
+  try {
+    pt = await crypto.subtle.decrypt({ name:'AES-GCM', iv: pkt.nonce, tagLength: 128 }, key, pkt.ct);
+  } catch(e) {
+    throw qerr('رمز اشتباه است یا کد معتبر نیست.');
+  }
+  let text;
+  try { text = TD.decode(pt); }
+  catch(e) { throw qerr('رمز اشتباه است یا کد معتبر نیست.'); }
+  finally { try { new Uint8Array(pt).fill(0); } catch(e){} }
+  return text;
+}
+
+/* ============================================================
+   بخش ۶: تولید رمز تصادفی (بدون سوگیری پیمانه‌ای)
+   ============================================================ */
+const PW_SETS = {
+  lower:  'abcdefghijklmnopqrstuvwxyz',
+  upper:  'ABCDEFGHIJKLMNOPQRSTUVWXYZ',
+  digits: '0123456789',
+  symbols:'!@#$%^&*()-_=+[]{};:,.<>?/~'
+};
+const AMBIGUOUS_CHARS = 'O0oIl1';
+
+function buildAlphabet(opts){
+  let parts = '';
+  if (opts.lower)   parts += PW_SETS.lower;
+  if (opts.upper)   parts += PW_SETS.upper;
+  if (opts.digits)  parts += PW_SETS.digits;
+  if (opts.symbols) parts += PW_SETS.symbols;
+  if (opts.noAmbiguous) parts = Array.from(parts).filter(c => AMBIGUOUS_CHARS.indexOf(c) < 0).join('');
+  return Array.from(new Set(parts)).join('');
+}
+
+function generatePassword(len, opts){
+  const alphabet = buildAlphabet(opts);
+  const setSize = alphabet.length;
+  if (setSize === 0) throw qerr('حداقل یک مجموعهٔ کاراکتر باید انتخاب شود.');
+  if (!Number.isInteger(len) || len < LIMITS.minPwLen || len > LIMITS.maxPwLen)
+    throw qerr('طول رمز باید بین ۴ و ۲۵۶ نویسه باشد.');
+  const n = setSize;
+  const limit = 256 - (256 % n);   // رد کردن بایت‌های مازاد → بدون سوگیری
+  const out = new Array(len);
+  let idx = 0;
+  const buf = new Uint8Array(512);
+  while (idx < len){
+    crypto.getRandomValues(buf);
+    for (let i = 0; i < buf.length && idx < len; i++){
+      const b = buf[i];
+      if (b < limit) out[idx++] = alphabet[b % n];
+    }
+  }
+  return { password: out.join(''), alphabet, setSize };
+}
+
+/* ============================================================
+   بخش ۷: ماژول خزانه
+   ============================================================ */
+const vault = { state: 'none', password: null, records: [] };
+let pendingRestoreCode = null;
+
+const storageAvailable = (function(){
+  try { localStorage.setItem('__qrs_t', '1'); localStorage.removeItem('__qrs_t'); return true; }
+  catch(e){ return false; }
+})();
+
+function loadSettings(){
+  let lvl = DEFAULT_KDF_LEVEL;
+  try {
+    const raw = localStorage.getItem(LS_SETTINGS);
+    if (raw){
+      const o = JSON.parse(raw);
+      if (o && typeof o.kdfLevel === 'string' && KDF_LEVELS[o.kdfLevel]) lvl = o.kdfLevel;
+    }
+  } catch(e){}
+  return { kdfLevel: lvl };
+}
+const settings = loadSettings();
+function saveSettings(){
+  try { localStorage.setItem(LS_SETTINGS, JSON.stringify(settings)); } catch(e){}
+}
+function currentKdf(){ return KDF_LEVELS[settings.kdfLevel] || KDF_LEVELS[DEFAULT_KDF_LEVEL]; }
+
+function vaultExists(){
+  if (!storageAvailable) return false;
+  try { return !!localStorage.getItem(LS_VAULT); } catch(e){ return false; }
+}
+function detectVaultState(){ vault.state = vaultExists() ? 'locked' : 'none'; }
+
+function strField(v, max){
+  if (v === undefined || v === null) return '';
+  if (typeof v !== 'string') return String(v).slice(0, max);
+  return v.slice(0, max);
+}
+function validateVaultObject(obj){
+  if (!obj || typeof obj !== 'object' || obj.v !== 1 || !Array.isArray(obj.records))
+    throw qerr('ساختار خزانه معتبر نیست.');
+  if (obj.records.length > LIMITS.maxVaultRecords) throw qerr('تعداد رکوردهای خزانه از حد مجاز بیشتر است.');
+  return obj.records.map(function(r){
+    if (!r || typeof r !== 'object') throw qerr('ساختار خزانه معتبر نیست.');
+    return {
+      id: strField(r.id, 24) || randId(),
+      service: strField(r.service, 200),
+      username: strField(r.username, 200),
+      password: strField(r.password, 500),
+      note: strField(r.note, 2000),
+      updated: strField(r.updated, 40) || new Date().toISOString(),
+    };
+  });
+}
+
+async function persistVault(pw){
+  const payload = JSON.stringify({ v: 1, records: vault.records });
+  if (payload.length > LIMITS.maxVaultBytes) throw qerr('حجم داده‌های خزانه از حد مجاز بیشتر است.');
+  const code = await encryptText(payload, pw, settings.kdfLevel);  // salt و nonce همیشه تازه
+  try { localStorage.setItem(LS_VAULT, code); }
+  catch(e){ throw qerr('ذخیره‌سازی خزانه روی این دستگاه ممکن نشد.'); }
+}
+async function createVault(pw){
+  if (typeof pw !== 'string' || pw.length < LIMITS.minPasswordLen)
+    throw qerr('رمز خزانه باید حداقل ۸ نویسه باشد.');
+  if (!storageAvailable) throw qerr('ذخیره‌سازی محلی در دسترس نیست؛ خزانه قابل ساخت نیست.');
+  vault.records = [];
+  await persistVault(pw);
+  vault.password = pw;
+  vault.state = 'unlocked';
+}
+async function unlockVault(pw){
+  if (!storageAvailable) throw qerr('ذخیره‌سازی محلی در دسترس نیست.');
+  let code;
+  try { code = localStorage.getItem(LS_VAULT); } catch(e){ throw qerr('خواندن خزانه ممکن نشد.'); }
+  if (!code) throw qerr('خزانه‌ای روی این دستگاه ذخیره نشده است.');
+  let json;
+  try { json = await decryptCode(code, pw); }
+  catch(e){ throw qerr('رمز خزانه اشتباه است یا فایل خزانه خراب است.'); }
+  let obj;
+  try { obj = JSON.parse(json); } catch(e){ throw qerr('محتوای خزانه معتبر نیست.'); }
+  vault.records = validateVaultObject(obj);
+  vault.password = pw;
+  vault.state = 'unlocked';
+}
+function lockVault(){
+  vault.password = null;
+  vault.records = [];
+  vault.state = vaultExists() ? 'locked' : 'none';
+}
+async function vaultChange(mutator){
+  if (vault.state !== 'unlocked' || !vault.password) throw qerr('خزانه قفل است.');
+  const snapshot = vault.records.slice();
+  mutator();
+  try { await persistVault(vault.password); }
+  catch(e){ vault.records = snapshot; throw e; }
+}
+async function restoreVaultFromFile(code, pw){
+  let json;
+  try { json = await decryptCode(code, pw); }
+  catch(e){ throw qerr('رمز اشتباه است یا فایل پشتیبان معتبر نیست.'); }
+  let obj;
+  try { obj = JSON.parse(json); } catch(e){ throw qerr('محتوای فایل پشتیبان معتبر نیست.'); }
+  const records = validateVaultObject(obj);
+  try { localStorage.setItem(LS_VAULT, code); }
+  catch(e){ throw qerr('ذخیرهٔ خزانهٔ بازیابی‌شده ممکن نشد.'); }
+  vault.records = records;
+  vault.password = pw;
+  vault.state = 'unlocked';
+}
+function deleteVaultStorage(){
+  try { localStorage.removeItem(LS_VAULT); } catch(e){}
+  lockVault();
+}
+
+/* ============================================================
+   بخش ۸: ورود و خروج فایل
+   ============================================================ */
+function downloadText(filename, text){
+  const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(url); }, 3000);
+}
+function timestampSlug(){
+  const d = new Date();
+  const p = function(n){ return String(n).padStart(2, '0'); };
+  return '' + d.getFullYear() + p(d.getMonth()+1) + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds());
+}
+async function readSmallTextFile(file){
+  if (!file) throw qerr('فایلی انتخاب نشده است.');
+  if (file.size > LIMITS.maxFileBytes) throw qerr('حجم فایل از حد مجاز (۶ مگابایت) بیشتر است.');
+  const text = await file.text();
+  if (text.length > LIMITS.maxCodeChars) throw qerr('محتوای فایل از حد مجاز بیشتر است.');
+  return text;
+}
+
+/* ============================================================
+   بخش ۹: کپی در کلیپ‌بورد
+   ============================================================ */
+async function copyText(text){
+  if (navigator.clipboard && navigator.clipboard.writeText){
+    try { await navigator.clipboard.writeText(text); return true; } catch(e){}
+  }
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.cssText = 'position:fixed;top:-999px;left:-999px;opacity:0';
+    document.body.appendChild(ta);
+    ta.select();
+    ta.setSelectionRange(0, text.length);
+    const ok = document.execCommand('copy');
+    ta.remove();
+    return ok;
+  } catch(e){ return false; }
+}
+
+/* ============================================================
+   بخش ۱۰: آیکون‌ها (SVG درون‌خطی — بدون فونت خارجی)
+   ============================================================ */
+const ICON_SVGS = {
+  shield:'<svg viewBox="0 0 24 24"><path d="M12 2 4 5v6c0 5.2 3.4 9.4 8 11 4.6-1.6 8-5.8 8-11V5l-8-3z"/></svg>',
+  lock:'<svg viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>',
+  unlock:'<svg viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.5-2"/></svg>',
+  key:'<svg viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m11 12 10-10"/><path d="m16 7 3 3"/></svg>',
+  copy:'<svg viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>',
+  download:'<svg viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m8 11 4 4 4-4"/><path d="M4 21h16"/></svg>',
+  upload:'<svg viewBox="0 0 24 24"><path d="M12 15V3"/><path d="m8 7 4-4 4 4"/><path d="M4 21h16"/></svg>',
+  file:'<svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>',
+  trash:'<svg viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="m6 7 1 13h10l1-13"/><path d="M10 11v6M14 11v6"/></svg>',
+  refresh:'<svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M3 21v-5h5"/></svg>',
+  eye:'<svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>',
+  eyeOff:'<svg viewBox="0 0 24 24"><path d="M17.9 17.9A10.7 10.7 0 0 1 12 19c-6.5 0-10-7-10-7a18.6 18.6 0 0 1 5.1-5.9M9.9 4.2A10 10 0 0 1 12 5c6.5 0 10 7 10 7a18.7 18.7 0 0 1-2.2 3.2"/><path d="m2 2 20 20"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>',
+  check:'<svg viewBox="0 0 24 24"><path d="m4 12 5 5L20 7"/></svg>',
+  x:'<svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg>',
+  plus:'<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
+  zap:'<svg viewBox="0 0 24 24"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>',
+  search:'<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>',
+  pencil:'<svg viewBox="0 0 24 24"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>',
+};
+function setIcon(span, name){ span.innerHTML = ICON_SVGS[name] || ''; }
+
+/* ============================================================
+   بخش ۱۱: مدیریت وضعیت رابط کاربری
+   ============================================================ */
+const $ = function(id){ return document.getElementById(id); };
+function el(tag, cls, text){
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+function toast(msg, kind){
+  kind = kind || 'info';
+  const t = el('div', 'toast ' + kind, msg);
+  $('toasts').appendChild(t);
+  setTimeout(function(){
+    t.classList.add('out');
+    setTimeout(function(){ t.remove(); }, 260);
+  }, 3400);
+}
+function setStatus(elm, kind, msg){
+  elm.className = 'status ' + kind;
+  elm.textContent = '';
+  elm.appendChild(el('span', 'dot'));
+  elm.appendChild(document.createTextNode(msg));
+}
+function clearStatus(elm){ elm.className = 'status'; elm.textContent = ''; }
+
+let opBusy = false;
+async function runOp(btn, statusEl, busyMsg, fn){
+  if (opBusy) return;         // جلوگیری از کلیک تکراری روی عملیات حساس
+  opBusy = true;
+  btn.disabled = true;
+  if (statusEl) setStatus(statusEl, 'busy', busyMsg);
+  await new Promise(function(r){ setTimeout(r, 30); }); // فرصت رندر وضعیت «در حال پردازش»
+  try {
+    const res = await fn();
+    if (statusEl && statusEl.classList.contains('busy'))
+      setStatus(statusEl, 'ok', 'عملیات با موفقیت انجام شد.');
+    return res;
+  } catch(e) {
+    const msg = userMsg(e);
+    if (statusEl) setStatus(statusEl, 'err', msg);
+    toast(msg, 'err');
+  } finally {
+    btn.disabled = false;
+    opBusy = false;
+  }
+}
+
+function togglePassVisibility(input, btn){
+  const showing = input.type === 'password';
+  input.type = showing ? 'text' : 'password';
+  syncEye(input, btn, showing);
+}
+function syncEye(input, btn, showing){
+  btn.innerHTML = '<span class="icon">' + (showing ? ICON_SVGS.eyeOff : ICON_SVGS.eye) + '</span>';
+  btn.setAttribute('aria-label', showing ? 'پنهان‌کردن رمز' : 'نمایش رمز');
+}
+function wireEye(btnId, inputId){
+  $(btnId).addEventListener('click', function(){ togglePassVisibility($(inputId), $(btnId)); });
+}
+function wireArmedDanger(btn, confirmLabel, onConfirm, resetMs){
+  resetMs = resetMs || 4000;
+  const orig = btn.innerHTML;
+  btn.addEventListener('click', function(){
+    if (btn.dataset.armed === '1'){
+      btn.dataset.armed = '';
+      btn.innerHTML = orig;
+      onConfirm();
+    } else {
+      btn.dataset.armed = '1';
+      btn.textContent = confirmLabel;
+      setTimeout(function(){
+        if (btn.dataset.armed === '1'){ btn.dataset.armed = ''; btn.innerHTML = orig; }
+      }, resetMs);
+    }
+  });
+}
+function fmtBytes(n){
+  if (n < 1024) return n.toLocaleString('fa-IR') + ' بایت';
+  if (n < 1048576) return (n / 1024).toFixed(1) + ' کیلوبایت';
+  return (n / 1048576).toFixed(2) + ' مگابایت';
+}
+function fmtDate(iso){
+  try { return new Date(iso).toLocaleString('fa-IR'); } catch(e){ return ''; }
+}
+function randId(){ return bytesToB64url(randomBytes(6)); }
+
+/* ============================================================
+   بخش ۱۲: تب‌ها و بررسی محیط
+   ============================================================ */
+const VIEWS = ['dashboard','encrypt','decrypt','genpass','vault','settings'];
+let cryptoReady = false;
+
+function showView(id){
+  for (const v of VIEWS) $('view-' + v).classList.toggle('active', v === id);
+  document.querySelectorAll('.tab-btn').forEach(function(b){
+    const on = b.dataset.view === id;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-selected', on ? 'true' : 'false');
+  });
+  if (id === 'vault') renderVault();
+  if (id === 'settings') renderSettings();
+}
+
+async function runEnvChecks(){
+  const box = $('envChecks');
+  box.textContent = '';
+  const rows = [];
+  const hasSubtle = !!(window.crypto && crypto.subtle);
+  const hasRandom = !!(window.crypto && crypto.getRandomValues);
+  rows.push({ label:'Web Crypto API (crypto.subtle)', ok:hasSubtle, note:'برای AES-GCM و PBKDF2 ضروری است', critical:true });
+  rows.push({ label:'مولد تصادفی امن (getRandomValues)', ok:hasRandom, note:'برای salt، nonce و تولید رمز ضروری است', critical:true });
+  rows.push({ label:'TextEncoder / TextDecoder (UTF-8)', ok:(typeof TextEncoder !== 'undefined' && typeof TextDecoder !== 'undefined'), note:'تبدیل صحیح یونیکد', critical:true });
+
+  let gcm = false;
+  if (hasSubtle && hasRandom){
+    try {
+      const k = await crypto.subtle.generateKey({ name:'AES-GCM', length:256 }, false, ['encrypt','decrypt']);
+      const ct = await crypto.subtle.encrypt({ name:'AES-GCM', iv: new Uint8Array(12) }, k, TE.encode('x'));
+      const pt = await crypto.subtle.decrypt({ name:'AES-GCM', iv: new Uint8Array(12) }, k, ct);
+      gcm = new TextDecoder().decode(pt) === 'x';
+    } catch(e){ gcm = false; }
+  }
+  rows.push({ label:'رمزگذاری عملی AES-256-GCM', ok:gcm, note:'آزمون واقعی در همین مرورگر', critical:true });
+  rows.push({ label:'Clipboard API', ok:!!(navigator.clipboard && navigator.clipboard.writeText), note:'در نبودش، روش جایگزین محلی استفاده می‌شود', critical:false });
+  rows.push({ label:'ذخیره‌سازی محلی (localStorage)', ok:storageAvailable, note:'فقط برای خزانه و تنظیمات', critical:false });
+  const proto = location.protocol;
+  rows.push({ label:'محیط اجرا: ' + (proto === 'file:' ? 'فایل محلی (file://)' : proto + '//'), ok:true,
+              note: proto === 'file:' ? 'بدون سرور و بدون شبکه' : '', critical:false });
+
+  cryptoReady = hasSubtle && hasRandom && gcm;
+  for (const r of rows){
+    const cls = r.ok ? 'ok' : (r.critical ? 'err' : 'warn');
+    const row = el('div', 'envrow ' + cls);
+    const mark = el('span', 'mark'); mark.innerHTML = r.ok ? ICON_SVGS.check : ICON_SVGS.x;
+    row.appendChild(mark);
+    row.appendChild(el('span', 'elabel', r.label));
+    if (r.note) row.appendChild(el('span', 'enote', r.note));
+    box.appendChild(row);
+  }
+  $('fatalCard').hidden = cryptoReady;
+  document.querySelectorAll('.needs-crypto').forEach(function(b){ b.disabled = !cryptoReady; });
+  $('envChip').textContent = cryptoReady ? 'محیط آماده • آفلاین' : 'محدودیت در این مرورگر';
+  $('envChip').className = 'chip ' + (cryptoReady ? 'ok' : 'err');
+}
+
+/* ============================================================
+   بخش ۱۳: رویدادهای رمزگذاری
+   ============================================================ */
+function wireEncrypt(){
+  const txt = $('encText'), pass = $('encPass'), out = $('encOut'), st = $('encStatus');
+  let lenWarned = false;
+  const upd = function(){
+    const v = txt.value;
+    let bytes = 0;
+    try { bytes = TE.encode(v).length; } catch(e){}
+    $('encStats').textContent = v.length.toLocaleString('fa-IR') + ' نویسه • حدود ' + fmtBytes(bytes);
+    const over = v.length > LIMITS.maxPlainChars;
+    if (over && !lenWarned){
+      setStatus(st, 'err', 'متن از حد مجاز (۲۰۰٬۰۰۰ نویسه) طولانی‌تر است؛ رمزگذاری رد می‌شود.');
+      lenWarned = true;
+    } else if (!over && lenWarned){
+      clearStatus(st);
+      lenWarned = false;
+    }
+  };
+  txt.addEventListener('input', upd);
+  upd();
+
+  wireEye('encTogglePass', 'encPass');
+  $('encGenPassBtn').addEventListener('click', function(){
+    try {
+      const g = generatePassword(20, { lower:true, upper:true, digits:true, symbols:true, noAmbiguous:true });
+      pass.value = g.password;
+      pass.type = 'text';
+      syncEye(pass, $('encTogglePass'), true);
+      toast('رمز تصادفی ۲۰ نویسه‌ای ساخته شد؛ فقط همین‌جا نمایش داده می‌شود — آن را در جای امن نگه دارید.', 'warn');
+    } catch(e){ toast(userMsg(e), 'err'); }
+  });
+
+  $('encClear').addEventListener('click', function(){
+    txt.value = ''; pass.value = ''; pass.type = 'password'; out.value = '';
+    syncEye(pass, $('encTogglePass'), false);
+    upd(); clearStatus(st);
+  });
+
+  $('encBtn').addEventListener('click', function(){
+    runOp($('encBtn'), st, 'در حال پردازش (مشتق‌سازی کلید)…', async function(){
+      out.value = '';
+      const code = await encryptText(txt.value, pass.value, settings.kdfLevel);
+      out.value = code;
+      pass.value = ''; pass.type = 'password'; syncEye(pass, $('encTogglePass'), false);
+      const k = currentKdf();
+      setStatus(st, 'ok', 'رمزگذاری شد — AES-256-GCM • ' + k.label + ' (' + k.desc + ') • salt و nonce تازه. فیلد رمز پاک شد.');
+      toast('رمزگذاری با موفقیت انجام شد.', 'ok');
+    });
+  });
+
+  $('encCopy').addEventListener('click', async function(){
+    if (!out.value){ toast('چیزی برای کپی نیست.', 'err'); return; }
+    (await copyText(out.value)) ? toast('کد کپی شد.', 'ok') : toast('کپی ممکن نشد؛ به‌صورت دستی انتخاب و کپی کنید.', 'err');
+  });
+  $('encDlQrs').addEventListener('click', function(){
+    if (!out.value){ toast('ابتدا یک عملیات رمزگذاری انجام دهید.', 'err'); return; }
+    downloadText('QRSafe-' + timestampSlug() + '.qrs', out.value);
+    toast('فایل .qrs ذخیره شد.', 'ok');
+  });
+  $('encDlTxt').addEventListener('click', function(){
+    if (!out.value){ toast('ابتدا یک عملیات رمزگذاری انجام دهید.', 'err'); return; }
+    downloadText('QRSafe-' + timestampSlug() + '.txt', out.value);
+    toast('فایل .txt ذخیره شد.', 'ok');
+  });
+  pass.addEventListener('keydown', function(e){ if (e.key === 'Enter') $('encBtn').click(); });
+}
+
+/* ============================================================
+   بخش ۱۴: رویدادهای رمزگشایی
+   ============================================================ */
+function wireDecrypt(){
+  const code = $('decCode'), pass = $('decPass'), out = $('decOut'), st = $('decStatus');
+  wireEye('decTogglePass', 'decPass');
+
+  $('decFile').addEventListener('change', async function(e){
+    const f = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (!f) return;
+    try {
+      const text = await readSmallTextFile(f);
+      $('decFileName').textContent = f.name + ' • ' + fmtBytes(f.size);
+      code.value = text;
+      clearStatus(st);
+      toast('فایل خوانده شد؛ رمز اصلی را وارد و رمزگشایی را بزنید.', 'ok');
+    } catch(err){ toast(userMsg(err) || 'خواندن فایل ممکن نشد.', 'err'); }
+  });
+
+  $('decBtn').addEventListener('click', function(){
+    runOp($('decBtn'), st, 'در حال پردازش (احراز اصالت و رمزگشایی)…', async function(){
+      out.value = '';
+      const text = await decryptCode(code.value, pass.value);
+      out.value = text;
+      pass.value = ''; pass.type = 'password'; syncEye(pass, $('decTogglePass'), false);
+      setStatus(st, 'ok', 'رمزگشایی موفق بود — احراز اصالت AES-GCM تأیید شد. فیلد رمز برای امنیت پاک شد.');
+      toast('متن با موفقیت بازیابی شد.', 'ok');
+    });
+  });
+
+  $('decClear').addEventListener('click', function(){
+    code.value = ''; pass.value = ''; pass.type = 'password'; out.value = '';
+    $('decFileName').textContent = 'فایلی انتخاب نشده';
+    syncEye(pass, $('decTogglePass'), false);
+    clearStatus(st);
+  });
+  $('decCopy').addEventListener('click', async function(){
+    if (!out.value){ toast('چیزی برای کپی نیست.', 'err'); return; }
+    (await copyText(out.value)) ? toast('متن کپی شد.', 'ok') : toast('کپی ممکن نشد.', 'err');
+  });
+  pass.addEventListener('keydown', function(e){ if (e.key === 'Enter') $('decBtn').click(); });
+}
+
+/* ============================================================
+   بخش ۱۵: رویدادهای تولید رمز
+   ============================================================ */
+function readGenOpts(){
+  return {
+    lower: $('pwLower').checked, upper: $('pwUpper').checked,
+    digits: $('pwDigits').checked, symbols: $('pwSymbols').checked,
+    noAmbiguous: $('pwNoAmbig').checked,
+  };
+}
+function genPreview(){
+  const len = parseInt($('pwLen').value, 10);
+  const size = buildAlphabet(readGenOpts()).length;
+  const bits = len * Math.log2(Math.max(size, 1));
+  $('pwLenVal').textContent = len.toLocaleString('fa-IR');
+  $('pwMeta').textContent = (size === 0)
+    ? '—'
+    : 'مجموعهٔ فعلی: ' + size.toLocaleString('fa-IR') + ' نویسه • آنتروپی تقریبی در طول انتخابی: ' + bits.toFixed(1) + ' بیت';
+  const warns = [];
+  if (size === 0) warns.push('هیچ مجموعهٔ کاراکتری انتخاب نشده است.');
+  else {
+    if (size < 30) warns.push('مجموعهٔ کاراکتر کوچک است (کمتر از ۳۰ نویسه)؛ برای طول معین، امنیت کمتر می‌شود.');
+    if (len < 12) warns.push('طول کمتر از ۱۲ نویسه برای رمزهای مهم توصیه نمی‌شود.');
+  }
+  $('pwWarn').textContent = warns.join(' ');
+}
+function doGenerate(){
+  try {
+    const len = parseInt($('pwLen').value, 10);
+    const g = generatePassword(len, readGenOpts());
+    $('pwOut').value = g.password;
+    setStatus($('pwStatus'), 'ok', 'رمز جدید تولید شد (getRandomValues + نمونه‌گیری بدون سوگیری).');
+  } catch(e){
+    $('pwOut').value = '';
+    setStatus($('pwStatus'), 'err', userMsg(e));
+  }
+  genPreview();
+}
+function wireGenPass(){
+  $('pwLen').addEventListener('input', genPreview);
+  ['pwLower','pwUpper','pwDigits','pwSymbols','pwNoAmbig'].forEach(function(id){
+    $(id).addEventListener('change', genPreview);
+  });
+  $('pwBtn').addEventListener('click', doGenerate);
+  $('pwRegen').addEventListener('click', doGenerate);
+  $('pwCopy').addEventListener('click', async function(){
+    const v = $('pwOut').value;
+    if (!v){ toast('ابتدا یک رمز تولید کنید.', 'err'); return; }
+    (await copyText(v)) ? toast('رمز کپی شد.', 'ok') : toast('کپی ممکن نشد.', 'err');
+  });
+  $('pwUseEnc').addEventListener('click', function(){
+    const v = $('pwOut').value;
+    if (!v){ toast('ابتدا یک رمز تولید کنید.', 'err'); return; }
+    $('encPass').value = v;
+    $('encPass').type = 'text';
+    syncEye($('encPass'), $('encTogglePass'), true);
+    showView('encrypt');
+    toast('رمز در فیلد رمزگذاری قرار گرفت؛ آن را در جای امن ذخیره کنید.', 'warn');
+  });
+  genPreview();
+}
+
+/* ============================================================
+   بخش ۱۶: رویدادها و رندر خزانه
+   ============================================================ */
+let editingId = null;
+
+function openVaultForm(rec){
+  editingId = rec ? rec.id : null;
+  $('vfTitle').textContent = rec ? 'ویرایش رکورد' : 'افزودن رکورد جدید';
+  $('vfService').value = rec ? rec.service : '';
+  $('vfUser').value = rec ? (rec.username || '') : '';
+  $('vfPass').value = rec ? (rec.password || '') : '';
+  $('vfPass').type = 'password';
+  $('vfNote').value = rec ? (rec.note || '') : '';
+  $('vaultForm').hidden = false;
+  $('vfService').focus();
+}
+function closeVaultForm(){
+  editingId = null;
+  ['vfService','vfUser','vfPass','vfNote'].forEach(function(id){ $(id).value = ''; });
+  $('vaultForm').hidden = true;
+}
+function buildVaultRow(r){
+  const row = el('div', 'vrow');
+  const info = el('div', 'vinfo');
+  info.appendChild(el('div', 'vtitle', r.service));
+  if (r.username) info.appendChild(el('div', 'vsub', 'کاربر: ' + r.username));
+  if (r.note) info.appendChild(el('div', 'vnote', r.note));
+  info.appendChild(el('div', 'vdate', 'آخرین تغییر: ' + fmtDate(r.updated)));
+  row.appendChild(info);
+
+  const pwWrap = el('div', 'vpw');
+  const pwSpan = el('span', 'vpass', '••••••••');
+  const eyeBtn = el('button', 'btn ghost small'); eyeBtn.type = 'button';
+  eyeBtn.setAttribute('aria-label', 'نمایش رمز');
+  const eyeIcon = el('span', 'icon'); eyeBtn.appendChild(eyeIcon); setIcon(eyeIcon, 'eye');
+  let shown = false;
+  eyeBtn.addEventListener('click', function(){
+    shown = !shown;
+    pwSpan.textContent = shown ? r.password : '••••••••';
+    setIcon(eyeIcon, shown ? 'eyeOff' : 'eye');
+  });
+  const cpBtn = el('button', 'btn ghost small'); cpBtn.type = 'button';
+  cpBtn.setAttribute('aria-label', 'کپی رمز');
+  const cpIcon = el('span', 'icon'); cpBtn.appendChild(cpIcon); setIcon(cpIcon, 'copy');
+  cpBtn.addEventListener('click', async function(){
+    (await copyText(r.password)) ? toast('رمز کپی شد.', 'ok') : toast('کپی ممکن نشد.', 'err');
+  });
+  pwWrap.appendChild(pwSpan); pwWrap.appendChild(eyeBtn); pwWrap.appendChild(cpBtn);
+  row.appendChild(pwWrap);
+
+  const btns = el('div', 'vbtns');
+  const edBtn = el('button', 'btn ghost small'); edBtn.type = 'button'; edBtn.title = 'ویرایش';
+  const edIcon = el('span', 'icon'); edBtn.appendChild(edIcon); setIcon(edIcon, 'pencil');
+  edBtn.addEventListener('click', function(){ openVaultForm(r); });
+  const delBtn = el('button', 'btn ghost small danger'); delBtn.type = 'button'; delBtn.title = 'حذف';
+  const delIcon = el('span', 'icon'); delBtn.appendChild(delIcon); setIcon(delIcon, 'trash');
+  wireArmedDanger(delBtn, 'تأیید حذف؟', function(){
+    vaultChange(function(){ vault.records = vault.records.filter(function(x){ return x.id !== r.id; }); })
+      .then(function(){ renderVaultList(); toast('رکورد حذف شد.', 'ok'); })
+      .catch(function(e){ renderVaultList(); toast(userMsg(e), 'err'); });
+  }, 3000);
+  btns.appendChild(edBtn); btns.appendChild(delBtn);
+  row.appendChild(btns);
+  return row;
+}
+function renderVaultList(){
+  const list = $('vaultList');
+  list.textContent = '';
+  $('vaultCount').textContent = vault.records.length.toLocaleString('fa-IR') + ' رکورد در خزانه';
+  const q = ($('vaultSearch').value || '').trim().toLowerCase();
+  const items = vault.records.filter(function(r){
+    if (!q) return true;
+    return (r.service || '').toLowerCase().indexOf(q) >= 0 || (r.username || '').toLowerCase().indexOf(q) >= 0;
+  });
+  if (vault.records.length === 0)
+    list.appendChild(el('div', 'vempty', 'خزانه خالی است؛ با دکمهٔ «افزودن» اولین رکورد را بسازید.'));
+  else if (items.length === 0)
+    list.appendChild(el('div', 'vempty', 'موردی مطابق جستجو یافت نشد.'));
+  else
+    for (const r of items) list.appendChild(buildVaultRow(r));
+}
+function renderVault(){
+  $('vaultNone').hidden = !(vault.state === 'none');
+  $('vaultLocked').hidden = !(vault.state === 'locked');
+  $('vaultOpen').hidden = !(vault.state === 'unlocked');
+  $('vaultStorageWarn').hidden = storageAvailable;
+  if (vault.state === 'locked')
+    $('vaultLockMsg').textContent = 'یک خزانهٔ رمزگذاری‌شده روی این دستگاه ذخیره شده است. برای نمایش محتوا، رمز خزانه لازم است.';
+  if (vault.state === 'unlocked') renderVaultList();
+}
+
+function wireVault(){
+  wireEye('vsEye1', 'vsPass1');
+  wireEye('vsEye2', 'vsPass2');
+  wireEye('vaultEye', 'vaultPass');
+  wireEye('vfEye', 'vfPass');
+
+  $('vfGen').addEventListener('click', function(){
+    try {
+      const g = generatePassword(20, { lower:true, upper:true, digits:true, symbols:true, noAmbiguous:true });
+      const f = $('vfPass');
+      f.value = g.password; f.type = 'text';
+      syncEye(f, $('vfEye'), true);
+      toast('رمز تصادفی در فیلد قرار گرفت.', 'warn');
+    } catch(e){ toast(userMsg(e), 'err'); }
+  });
+
+  $('vsCreate').addEventListener('click', function(){
+    runOp($('vsCreate'), $('vsStatus'), 'در حال ساخت خزانه (مشتق‌سازی کلید)…', async function(){
+      if ($('vsPass1').value !== $('vsPass2').value) throw qerr('تکرار رمز مطابقت ندارد.');
+      await createVault($('vsPass1').value);
+      $('vsPass1').value = ''; $('vsPass2').value = '';
+      $('vsPass1').type = 'password'; $('vsPass2').type = 'password';
+      renderVault();
+      toast('خزانه ساخته شد و اکنون باز است.', 'ok');
+    });
+  });
+  $('vsPass2').addEventListener('keydown', function(e){ if (e.key === 'Enter') $('vsCreate').click(); });
+
+  $('vaultPass').addEventListener('keydown', function(e){ if (e.key === 'Enter') $('vaultUnlockBtn').click(); });
+  $('vaultUnlockBtn').addEventListener('click', function(){
+    runOp($('vaultUnlockBtn'), $('vaultStatus'), 'در حال بازکردن خزانه…', async function(){
+      await unlockVault($('vaultPass').value);
+      $('vaultPass').value = ''; $('vaultPass').type = 'password';
+      $('vaultSearch').value = '';
+      renderVault();
+      toast('خزانه باز شد.', 'ok');
+    });
+  });
+
+  $('vaultRestoreFile').addEventListener('change', async function(e){
+    const f = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (!f) return;
+    try {
+      const text = await readSmallTextFile(f);
+      if (!text.replace(/\s+/g, '').startsWith(APP.prefix))
+        throw qerr('این فایل قالب خزانهٔ QRSafe نیست.');
+      pendingRestoreCode = text;
+      $('vaultRestoreName').textContent = f.name + ' • ' + fmtBytes(f.size);
+      toast('فایل پشتیبان خوانده شد؛ رمز خزانه را وارد و بازیابی را بزنید.', 'ok');
+    } catch(err){
+      pendingRestoreCode = null;
+      $('vaultRestoreName').textContent = 'فایلی انتخاب نشده';
+      toast(userMsg(err), 'err');
+    }
+  });
+  $('vaultRestoreBtn').addEventListener('click', function(){
+    runOp($('vaultRestoreBtn'), $('vaultStatus'), 'در حال بازیابی خزانه…', async function(){
+      if (!pendingRestoreCode) throw qerr('ابتدا فایل پشتیبان را انتخاب کنید.');
+      await restoreVaultFromFile(pendingRestoreCode, $('vaultPass').value);
+      pendingRestoreCode = null;
+      $('vaultPass').value = ''; $('vaultPass').type = 'password';
+      renderVault();
+      toast('خزانه از فایل پشتیبان بازیابی و باز شد.', 'ok');
+    });
+  });
+
+  $('vaultLockBtn').addEventListener('click', function(){
+    lockVault(); closeVaultForm();
+    $('vaultSearch').value = '';
+    renderVault();
+    toast('خزانه قفل شد و داده‌های باز از رابط کاربری پاک شدند.', 'ok');
+  });
+  $('vaultBackupBtn').addEventListener('click', function(){
+    if (!storageAvailable){ toast('ذخیره‌سازی محلی در دسترس نیست.', 'err'); return; }
+    let code = null;
+    try { code = localStorage.getItem(LS_VAULT); } catch(e){}
+    if (!code){ toast('خزانه‌ای برای پشتیبان‌گیری نیست.', 'err'); return; }
+    downloadText('QRSafe-vault-' + timestampSlug() + '.qrvault', code);
+    toast('فایل پشتیبان ذخیره شد (رمز خزانه در فایل وجود ندارد).', 'ok');
+  });
+
+  $('vaultAdd').addEventListener('click', function(){ openVaultForm(null); });
+  $('vaultSearch').addEventListener('input', renderVaultList);
+  $('vfCancel').addEventListener('click', closeVaultForm);
+  $('vfSave').addEventListener('click', function(){
+    runOp($('vfSave'), null, 'در حال ذخیره (رمزگذاری مجدد خزانه)…', async function(){
+      const service = $('vfService').value.trim();
+      if (!service) throw qerr('نام سرویس یا حساب الزامی است.');
+      const rec = {
+        id: editingId || randId(),
+        service: service.slice(0, 200),
+        username: $('vfUser').value.trim().slice(0, 200),
+        password: $('vfPass').value.slice(0, 500),
+        note: $('vfNote').value.slice(0, 2000),
+        updated: new Date().toISOString(),
+      };
+      await vaultChange(function(){
+        if (editingId){
+          const i = vault.records.findIndex(function(r){ return r.id === editingId; });
+          if (i < 0) throw qerr('رکورد برای ویرایش یافت نشد.');
+          vault.records[i] = rec;
+        } else {
+          if (vault.records.length >= LIMITS.maxVaultRecords)
+            throw qerr('حداکثر تعداد رکوردها (' + LIMITS.maxVaultRecords + ') پر شده است.');
+          vault.records.push(rec);
+        }
+      });
+      closeVaultForm();
+      renderVaultList();
+      toast('ذخیره شد — خزانه با salt و nonce تازه دوباره رمزگذاری شد.', 'ok');
+    });
+  });
+
+  const delVault = function(){
+    deleteVaultStorage();
+    pendingRestoreCode = null;
+    closeVaultForm();
+    renderVault();
+    toast('خزانه برای همیشه از این دستگاه حذف شد.', 'ok');
+  };
+  document.querySelectorAll('.js-vault-delete').forEach(function(b){
+    wireArmedDanger(b, 'مطمئنید؟ کلیک دوم = حذف کامل', delVault, 5000);
+  });
+}
+
+/* ============================================================
+   بخش ۱۷: تنظیمات
+   ============================================================ */
+function renderSettings(){
+  document.querySelectorAll('input[name="kdfLevel"]').forEach(function(r){
+    r.checked = (r.value === settings.kdfLevel);
+  });
+  const k = currentKdf();
+  $('kdfNow').textContent = 'پارامتر جاری: PBKDF2-HMAC-SHA256 • ' + k.iterations.toLocaleString('fa-IR') +
+    ' تکرار • salt ' + LIMITS.saltDefault + ' بایت • AES-256-GCM با کلید ۲۵۶ بیتی';
+}
+function wireSettings(){
+  document.querySelectorAll('input[name="kdfLevel"]').forEach(function(r){
+    r.addEventListener('change', function(){
+      if (!r.checked) return;
+      if (!KDF_LEVELS[r.value]){ r.checked = false; return; }
+      settings.kdfLevel = r.value;
+      saveSettings();
+      renderSettings();
+      toast('سطح KDF روی «' + KDF_LEVELS[r.value].label + '» تنظیم شد (برای خروجی‌های جدید).', 'ok');
+    });
+  });
+  wireArmedDanger($('wipeBtn'), 'مطمئنید؟ همهٔ داده‌های محلی پاک شود', function(){
+    try { localStorage.removeItem(LS_VAULT); localStorage.removeItem(LS_SETTINGS); } catch(e){}
+    settings.kdfLevel = DEFAULT_KDF_LEVEL;
+    lockVault();
+    pendingRestoreCode = null;
+    closeVaultForm();
+    renderSettings();
+    renderVault();
+    toast('همهٔ داده‌های محلی QRSafe پاک شد.', 'ok');
+  }, 5000);
+}
+
+/* ============================================================
+   بخش ۱۸: خودآزمایی رمزنگاری (اجرای واقعی در مرورگر)
+   ============================================================ */
+async function runSelfTests(){
+  const btn = $('selfTestBtn'), box = $('selfTestOut');
+  if (opBusy || btn.disabled) return;
+  opBusy = true; btn.disabled = true;
+  box.textContent = '';
+  const head = el('div', 'st-head', 'در حال اجرای خودآزمایی… (چند ثانیه)'); box.appendChild(head);
+  const t0 = performance.now();
+  let pass = 0, total = 0;
+  const PW = '#SelfTest_2024#';
+  function line(name, ok){
+    total++; if (ok) pass++;
+    const row = el('div', 'st-line ' + (ok ? 'ok' : 'err'));
+    const m = el('span', 'st-mark');
+    m.innerHTML = ok ? ICON_SVGS.check : ICON_SVGS.x;
+    row.appendChild(m);
+    row.appendChild(el('span', 'st-name', name));
+    box.appendChild(row);
+  }
+  async function t(name, fn){
+    try { line(name, (await fn()) === true); }
+    catch(e){ line(name, false); }
+  }
+  try {
+    await t('رمزگذاری و رمزگشایی متن انگلیسی', async function(){
+      const c = await encryptText('Hello QRSafe! 123', PW, 'fast');
+      return await decryptCode(c, PW) === 'Hello QRSafe! 123';
+    });
+    await t('رمزگذاری و رمزگشایی فارسی، نیم‌فاصله و ایموجی', async function(){
+      const s = 'متن آزمون — نیم‌فاصله می‌شود و ایموجی دارد: 🚀 ✓ «پارنج»';
+      const c = await encryptText(s, 'رمز-آزمون-۱۲۳۴', 'fast');
+      return await decryptCode(c, 'رمز-آزمون-۱۲۳۴') === s;
+    });
+    await t('متن چندخطی و بلند (حدود ۱۰۰ هزار نویسه)', async function(){
+      const para = 'QRSafe آزمون چندخطی\nخط دوم با نویسهٔ فارسی و عدد ۱۲۳\n';
+      const s = para.repeat(1500);
+      const c = await encryptText(s, PW, 'fast');
+      return await decryptCode(c, PW) === s;
+    });
+    await t('ورودی خالی باید رد شود', async function(){
+      try { await encryptText('', PW, 'fast'); return false; }
+      catch(e){ return !!e.isQErr; }
+    });
+    await t('رمز اشتباه باید رد شود', async function(){
+      const c = await encryptText('secret-test', 'correct-pw-1', 'fast');
+      try { await decryptCode(c, 'wrong-pw-999'); return false; }
+      catch(e){ return !!e.isQErr; }
+    });
+    await t('دستکاری یک بایت از دادهٔ رمز باید رد شود', async function(){
+      const c = await encryptText('tamper-test-xyz', PW, 'fast');
+      const p = parseQRS1(c);
+      p.ct[p.ct.length - 1] ^= 0x01;
+      try { await decryptCode(packQRS1(p), PW); return false; }
+      catch(e){ return !!e.isQErr; }
+    });
+    await t('دستکاری salt باید رد شود', async function(){
+      const c = await encryptText('tamper-test-xyz', PW, 'fast');
+      const p = parseQRS1(c);
+      p.salt[0] ^= 0x5A;
+      try { await decryptCode(packQRS1(p), PW); return false; }
+      catch(e){ return !!e.isQErr; }
+    });
+    await t('دستکاری nonce باید رد شود', async function(){
+      const c = await encryptText('tamper-test-xyz', PW, 'fast');
+      const p = parseQRS1(c);
+      p.nonce[0] ^= 0x5A;
+      try { await decryptCode(packQRS1(p), PW); return false; }
+      catch(e){ return !!e.isQErr; }
+    });
+    await t('نسخهٔ ناشناختهٔ قالب باید رد شود', async function(){
+      const c = await encryptText('v-test', PW, 'fast');
+      const payload = b64urlToBytes(c.slice(APP.prefix.length));
+      payload[0] = 0x09;
+      try { parseQRS1(APP.prefix + bytesToB64url(payload)); return false; }
+      catch(e){ return !!e.isQErr; }
+    });
+    await t('پارامتر KDF خارج از محدوده باید رد شود', async function(){
+      const c = await encryptText('k-test', PW, 'fast');
+      const payload = b64urlToBytes(c.slice(APP.prefix.length));
+      payload[4] = 0x00; payload[5] = 0x00; payload[6] = 0x27; payload[7] = 0x10; // 10,000 تکرار
+      try { parseQRS1(APP.prefix + bytesToB64url(payload)); return false; }
+      catch(e){ return !!e.isQErr; }
+    });
+    await t('دو رمزگذاری یکسان باید خروجی متفاوت بدهند (salt/nonce تازه)', async function(){
+      const c1 = await encryptText('freshness-test', PW, 'fast');
+      const c2 = await encryptText('freshness-test', PW, 'fast');
+      return c1 !== c2;
+    });
+    await t('تولید رمز تصادفی: طول، مجموعه و عضویت صحیح', async function(){
+      for (let i = 0; i < 30; i++){
+        const len = 4 + ((i * 7) % 61);
+        const g = generatePassword(len, {
+          lower: (i % 3) !== 0, upper: (i % 3) !== 1,
+          digits: (i % 4) !== 2, symbols: (i % 2) === 0,
+          noAmbiguous: (i % 2) === 1,
+        });
+        if (g.password.length !== len || g.setSize < 2) return false;
+        for (const ch of g.password) if (g.alphabet.indexOf(ch) < 0) return false;
+      }
+      return true;
+    });
+    await t('رمز اصلی در کد خروجی ظاهر نمی‌شود', async function(){
+      const c = await encryptText('leak-check', 'LEAKPW_marker_x', 'fast');
+      return c.indexOf('LEAK') < 0;
+    });
+    await t('هیچ متن آزمون حساسی در ذخیره‌سازی دائمی نیست', function(){
+      if (!storageAvailable) return true;
+      const needles = ['Hello QRSafe! 123', 'secret-test', 'freshness-test', 'tamper-test-xyz', PW, 'رمز-آزمون'];
+      for (let i = 0; i < localStorage.length; i++){
+        const k = localStorage.key(i);
+        const v = String(localStorage.getItem(k));
+        for (const n of needles) if (v.indexOf(n) >= 0) return false;
+      }
+      return true;
+    });
+  } finally {
+    head.remove();
+    const dur = ((performance.now() - t0) / 1000).toFixed(1);
+    const sum = el('div', 'st-sum ' + (pass === total ? 'ok' : 'err'));
+    sum.textContent = 'نتیجه: ' + pass.toLocaleString('fa-IR') + ' از ' + total.toLocaleString('fa-IR') +
+      ' آزمون موفق • مدت: ' + dur + ' ثانیه • پارامتر آزمون: سطح سریع (۲۱۰٬۰۰۰ تکرار)';
+    box.appendChild(sum);
+    btn.disabled = !cryptoReady;
+    opBusy = false;
+  }
+}
+
+/* ============================================================
+   بخش ۱۹: راه‌اندازی
+   ============================================================ */
+function init(){
+  document.querySelectorAll('[data-icon]').forEach(function(sp){ setIcon(sp, sp.dataset.icon); });
+  document.querySelectorAll('.tab-btn').forEach(function(b){
+    b.addEventListener('click', function(){ showView(b.dataset.view); });
+  });
+  document.querySelectorAll('.qlink').forEach(function(b){
+    b.addEventListener('click', function(){ showView(b.dataset.goto); });
+  });
+  $('selfTestBtn').addEventListener('click', runSelfTests);
+  wireEncrypt();
+  wireDecrypt();
+  wireGenPass();
+  wireVault();
+  wireSettings();
+  detectVaultState();
+  runEnvChecks();
+  showView('dashboard');
+}
+document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
